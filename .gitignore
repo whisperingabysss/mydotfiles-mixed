@@ -6,3 +6,4 @@
 !/.config/fish/
 !/.zshrc
 !/.gitignore
+!/.config/fish/**

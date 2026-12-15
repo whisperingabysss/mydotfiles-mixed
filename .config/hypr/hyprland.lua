@@ -22,12 +22,10 @@ hl.monitor({
 -------------------------------
 ---- ENVIRONMENT VARIABLES ----
 -------------------------------
--- Nvidia env variables
-hl.env("WLR_NO_HARDWARE_CURSORS", "1")
-hl.env("__GL_GSYNC_ALLOWED", "0")
-hl.env("__GL_VRR_ALLOWED", "0")
-hl.env("WLR_RENDERER_ALLOW_SOFTWARE", "1")
-hl.env("WLR_DRM_NO_ATOMIC", "1")
+hl.env("LIBVA_DRIVER_NAME", "nvidia")
+hl.env("NVD_BACKEND", "direct")
+hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
+hl.env("QT_QPA_PLATFORM", "wayland;xcb")
 
 -- Hyprcursor
 hl.env("HYPRCURSOR_THEME", "")
@@ -39,6 +37,7 @@ hl.env("GTK_CURSOR_THEME", "Bibata-Modern-Classic")
 ---- AUTOSTART ----
 -------------------
 hl.on("hyprland.start", function()
+    hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
     hl.exec_cmd("/usr/lib/polkit-kde-authentication-agent-1")
     hl.exec_cmd("hyprpaper")
     -- Quickshell: ~/.config/quickshell/shell.qml is the 'default' config, so it
@@ -46,17 +45,11 @@ hl.on("hyprland.start", function()
     -- subdirectories). shell.qml loads Bar / Launcher / Clipboard / Notification /
     -- WallpaperPicker / DesktopWidgets, so one process covers the whole bar.
     hl.exec_cmd("qs -d")
-    hl.exec_cmd("xdg-desktop-portal")
-    hl.exec_cmd("udiskie --automount --no-notify")
-    hl.exec_cmd("/usr/libexec/xdg-desktop-portal-hyprland")
-    hl.exec_cmd("xdg-desktop-portal-wlr")
+    hl.exec_cmd("sh -c 'sleep 5; exec udiskie --automount --no-notify'") -- wait for the polkit agent, else the first mounts are refused
     hl.exec_cmd("hypridle")
-    -- Audio handled by systemd (pipewire/wireplumber/pipewire-pulse)
-    -- (not recommended on systemd):
-    -- hl.exec_cmd("pipewire")
-    -- hl.exec_cmd("wireplumber")
-    -- hl.exec_cmd("pipewire-pulse")
-    hl.exec_cmd("wl-paste --watch cliphist store")
+    hl.exec_cmd("wl-paste --type text --watch cliphist store")
+    hl.exec_cmd("wl-paste --type image --watch cliphist store")
+    hl.exec_cmd("wl-clip-persist --clipboard regular")
 end)
 
 -----------------------
@@ -99,6 +92,7 @@ hl.config({
 
     decoration = {
         rounding = 15,
+        fullscreen_opacity = 1.0,
         blur = {
             enabled = true,
             ignore_opacity = true,
@@ -118,13 +112,22 @@ hl.config({
         enabled = true,
     },
 
+    binds = {
+        allow_workspace_cycles = true,
+    },
+
     misc = {
-        vrr = 0,
-        -- vfr = true,
+        vrr = 2,
+        focus_on_activate = true,
+        disable_hyprland_logo = true,
+        disable_splash_rendering = true,
+        mouse_move_enables_dpms = true,
+        key_press_enables_dpms = true,
     },
 
     debug = {
         damage_tracking = true,
+        vfr = true,
     },
 })
 
@@ -145,6 +148,7 @@ hl.animation({ leaf = "windowsIn",  enabled = true, speed = 5,   bezier = "empha
 hl.animation({ leaf = "fadeIn",     enabled = true, speed = 3,   bezier = "emphasizedDecel" })
 hl.animation({ leaf = "windowsOut", enabled = true, speed = 2,   bezier = "emphasizedDecel", style = "popin 90%" })
 hl.animation({ leaf = "fadeOut",    enabled = true, speed = 2,   bezier = "emphasizedDecel" })
+hl.animation({ leaf = "fade",       enabled = true, speed = 1.8, bezier = "emphasizedDecel" })
 hl.animation({ leaf = "windows",    enabled = true, speed = 5,   bezier = "emphasizedDecel", style = "slide" }) -- windowsMove
 hl.animation({ leaf = "border",     enabled = true, speed = 10,  bezier = "emphasizedDecel" })
 
@@ -166,17 +170,26 @@ hl.animation({ leaf = "specialWorkspaceOut", enabled = true, speed = 1.2, bezier
 -----------------------
 ---- WINDOW RULES -----
 -----------------------
--- I hate lua this is shit
-hl.window_rule({ name = "opacity-kitty",    match = { class = "kitty" },              opacity = "0.8 0.6" })
-hl.window_rule({ name = "opacity-spotify",  match = { class = "Spotify" },            opacity = "0.7 0.6" })
-hl.window_rule({ name = "opacity-discord",  match = { class = "discord" },            opacity = "0.8 0.7" })
-hl.window_rule({ name = "opacity-chromium", match = { class = "chromium" },           opacity = "0.8 0.7" })
-hl.window_rule({ name = "opacity-steam",    match = { class = "steam" },              opacity = "0.8 0.7" })
-hl.window_rule({ name = "opacity-codium",   match = { class = "codium" },             opacity = "0.8 0.6" })
-hl.window_rule({ name = "opacity-dolphin",  match = { class = "org.kde.dolphin" },    opacity = "0.8 0.7" })
-hl.window_rule({ name = "opacity-telegram", match = { class = "org.telegram.desktop" }, opacity = "0.8 0.7" })
-hl.window_rule({ name = "opacity-ts3",      match = { class = "TeamSpeak 3" },        opacity = "0.8 0.5" })
-hl.window_rule({ name = "opacity-element",  match = { class = "Element" },            opacity = "0.8 0.6" })
+hl.window_rule({ name = "kitty-floating",        match = { class = "kitty" },              opacity = "0.8 0.6", float = true, center = true, size = "1000 620" })
+hl.window_rule({ name = "opacity-spotify",       match = { class = "Spotify" },            opacity = "0.7 0.6" })
+hl.window_rule({ name = "opacity-discord",       match = { class = "discord" },            opacity = "0.8 0.7" })
+hl.window_rule({ name = "opacity-steam",         match = { class = "steam" },              opacity = "0.8 0.7" })
+hl.window_rule({ name = "opacity-codium",        match = { class = "codium" },             opacity = "0.8 0.6" })
+hl.window_rule({ name = "opacity-dolphin",       match = { class = "org.kde.dolphin" },    opacity = "0.8 0.7" })
+hl.window_rule({ name = "opacity-ts3",           match = { class = "TeamSpeak 3" },        opacity = "0.8 0.5" })
+hl.window_rule({ name = "opacity-element",       match = { class = "Element" },            opacity = "0.8 0.6" })
+hl.window_rule({ name = "opacity-firefox",       match = { class = "firefox" },            opacity = "0.92 0.9" })
+hl.window_rule({ name = "opacity-antigravity",   match = { class = "antigravity" },        opacity = "0.92 0.9" })
+
+hl.window_rule({ name = "suppress-maximize",     match = { class = ".*" }, suppress_event = "maximize" })
+hl.window_rule({ name = "idle-inhibit-fs",       match = { class = ".*" }, idle_inhibit = "fullscreen" })
+hl.window_rule({ name = "opaque-fullscreen",     match = { fullscreen = true }, opacity = "1.0 override 1.0 override" })
+hl.window_rule({ name = "tearing-games",         match = { class = "^(steam_app_.*|gamescope|cs2|dota2|.*\\.exe)$" }, immediate = true })
+hl.window_rule({ name = "float-portal-gtk",      match = { class = "xdg-desktop-portal-gtk" }, float = true, center = true, size = "1000 650" })
+hl.window_rule({ name = "float-polkit",          match = { class = "org.kde.polkit-kde-authentication-agent-1" }, float = true, center = true })
+hl.window_rule({ name = "float-dialogs",         match = { title = "^(Open File|Open Folder|Save As|Save File|Choose Files|Select a File|File Upload|Confirm to replace files|File Operation Progress).*$" }, float = true, center = true })
+hl.window_rule({ name = "pip-window",            match = { title = "^(Picture-in-Picture|Picture in picture)$" }, float = true, pin = true, keep_aspect_ratio = true, opacity = "1.0 override 1.0 override" })
+hl.window_rule({ name = "silent-move-fade",      match = { tag = "moving-ws" }, opacity = "0.0 override 0.0 override", no_shadow = true, no_blur = true })
 ---------------------
 ---- KEYBINDINGS ----
 ---------------------
@@ -187,12 +200,21 @@ hl.bind(mainMod .. " + Q", hl.dsp.window.close())
 -- this works
 -- Update : IT DOES yippie 
 hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen())
+hl.bind(mainMod .. " + SHIFT + F", hl.dsp.window.fullscreen({ mode = "maximized" }))
 hl.bind(mainMod .. " + Space", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd("dolphin"))
 hl.bind(mainMod .. " + D", hl.dsp.exec_cmd("qs ipc call launcher toggle"))
-hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd('grim -g "$(slurp)" - | wl-copy'))
+hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd('sh -c \'g=$(slurp) || exit; mkdir -p "$HOME/Pictures/Screenshots"; grim -g "$g" - | tee "$HOME/Pictures/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).png" | wl-copy\''))
+hl.bind(mainMod .. " + CTRL + S", hl.dsp.exec_cmd('sh -c \'mkdir -p "$HOME/Pictures/Screenshots"; grim - | tee "$HOME/Pictures/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).png" | wl-copy\''))
+hl.bind(mainMod .. " + ALT + S", hl.dsp.exec_cmd('sh -c \'g=$(slurp) || exit; mkdir -p "$HOME/Pictures/Screenshots"; grim -g "$g" - | satty --filename - --output-filename "$HOME/Pictures/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).png" --copy-command wl-copy\''))
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("quickshell -p ~/.config/quickshell/Lock.qml"))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
+hl.bind(mainMod .. " + SHIFT + X", hl.dsp.window.pin())
+hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))
+hl.bind(mainMod .. " + Tab", hl.dsp.focus({ workspace = "previous" }))
+hl.bind(mainMod .. " + G", hl.dsp.group.toggle())
+hl.bind(mainMod .. " + bracketright", hl.dsp.group.next())
+hl.bind(mainMod .. " + bracketleft", hl.dsp.group.prev())
 hl.bind(mainMod .. " + period", hl.dsp.exec_cmd("qs ipc call clipboard toggle"))
 -- Wallpaper toggle 
 hl.bind(mainMod .. " + V", hl.dsp.exec_cmd("bash wall"))
@@ -206,18 +228,83 @@ hl.bind(mainMod .. " + ALT + J", hl.dsp.focus({ direction = "down" }))
 hl.bind(mainMod .. " + ALT + K", hl.dsp.focus({ direction = "up" }))
 hl.bind(mainMod .. " + ALT + L", hl.dsp.focus({ direction = "right" }))
 
+hl.bind(mainMod .. " + SHIFT + H", hl.dsp.window.move({ direction = "left" }))
+hl.bind(mainMod .. " + SHIFT + J", hl.dsp.window.move({ direction = "down" }))
+hl.bind(mainMod .. " + SHIFT + K", hl.dsp.window.move({ direction = "up" }))
+hl.bind(mainMod .. " + SHIFT + L", hl.dsp.window.move({ direction = "right" }))
+
+hl.bind(mainMod .. " + CTRL + H", hl.dsp.window.swap({ direction = "left" }))
+hl.bind(mainMod .. " + CTRL + J", hl.dsp.window.swap({ direction = "down" }))
+hl.bind(mainMod .. " + CTRL + K", hl.dsp.window.swap({ direction = "up" }))
+hl.bind(mainMod .. " + CTRL + L", hl.dsp.window.swap({ direction = "right" }))
+
 -- Audio binds
 hl.bind(mainMod .. " + Z", hl.dsp.exec_cmd("playerctl -p spotify play-pause"))
 hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("playerctl -p spotify next"))
 hl.bind(mainMod .. " + B", hl.dsp.exec_cmd("playerctl -p spotify previous"))
+hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), { locked = true })
+hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), { locked = true })
 
 -- Second monitor virtual toggle 
 hl.bind(mainMod .. " + SHIFT + Q", hl.dsp.exec_cmd("~/.local/bin/toggle-second-monitor"))
 -- Workspace binds
-for i = 1, 8 do
-    local key = i % 9 -- 10 maps to key 0
-    hl.bind(mainMod .. " + " .. key,             hl.dsp.focus({ workspace = i}))
-    hl.bind(mainMod .. " + SHIFT + " .. key,     hl.dsp.window.move({ workspace = i }))
+local moving_windows = {}
+local function silent_move_animated(target)
+    local win = hl.get_active_window()
+    if not win then return end
+    local cur = hl.get_active_workspace()
+    if cur and cur.id == target then return end
+    local addr = win.address
+    if not addr or moving_windows[addr] then return end
+    moving_windows[addr] = true
+
+    local was_floating = win.floating
+    local old_fs = win.fullscreen or 0
+    local at = win.at
+    local sz = win.size
+    local x = at and (at.x or at[1]) or 0
+    local y = at and (at.y or at[2]) or 0
+    local w = sz and (sz.x or sz[1]) or 800
+    local h = sz and (sz.y or sz[2]) or 600
+    local dir = (cur and cur.id and target < cur.id) and -1 or 1
+
+    if old_fs > 0 then
+        hl.dispatch(hl.dsp.window.fullscreen({ action = "unset", window = win }))
+    end
+    hl.dispatch(hl.dsp.window.tag({ tag = "+moving-ws", window = win }))
+    if not was_floating then
+        hl.dispatch(hl.dsp.window.float({ action = "set", window = win }))
+        hl.dispatch(hl.dsp.window.resize({ x = w, y = h, window = win }))
+    end
+    hl.dispatch(hl.dsp.window.move({ x = x + dir * 320, y = y, window = win }))
+
+    local sel = addr:match("^address:") and addr or (addr:match("^0x") and ("address:" .. addr) or ("address:0x" .. addr))
+    hl.timer(function()
+        local w2 = hl.get_window(sel)
+        if w2 then
+            hl.dispatch(hl.dsp.window.move({ workspace = target, follow = false, window = w2 }))
+            if not was_floating then
+                hl.dispatch(hl.dsp.window.float({ action = "unset", window = w2 }))
+                if old_fs == 1 then
+                    hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "set", window = w2 }))
+                elseif old_fs == 2 then
+                    hl.dispatch(hl.dsp.window.fullscreen({ mode = "fullscreen", action = "set", window = w2 }))
+                end
+            else
+                hl.dispatch(hl.dsp.window.move({ x = x, y = y, window = w2 }))
+            end
+            hl.dispatch(hl.dsp.window.tag({ tag = "-moving-ws", window = w2 }))
+        end
+        moving_windows[addr] = nil
+    end, { timeout = 145, type = "oneshot" })
+end
+
+for i = 1, 10 do
+    local key = i % 10
+    hl.bind(mainMod .. " + " .. key, hl.dsp.focus({ workspace = i }))
+    hl.bind(mainMod .. " + SHIFT + " .. key, function()
+        silent_move_animated(i)
+    end)
 end
 
 -- Special workspace binds
@@ -227,3 +314,8 @@ hl.bind(mainMod .. " + SHIFT + C", hl.dsp.workspace.toggle_special())
 -- Move/resize windows with mouse
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
+
+hl.bind(mainMod .. " + ALT + P", hl.dsp.submap("passthrough"))
+hl.define_submap("passthrough", function()
+    hl.bind(mainMod .. " + ALT + P", hl.dsp.submap("reset"))
+end)

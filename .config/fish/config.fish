@@ -18,3 +18,4 @@ set --export PATH $BUN_INSTALL/bin $PATH
 
 # Added by Antigravity CLI installer
 set -gx PATH "/home/life/.local/bin" $PATH
+alias dotfiles='/usr/bin/git --git-dir=/home/life/.dotfiles/ --work-tree=/home/life'
