@@ -175,11 +175,12 @@ hl.window_rule({ name = "opacity-spotify",       match = { class = "Spotify" }, 
 hl.window_rule({ name = "opacity-discord",       match = { class = "discord" },            opacity = "0.8 0.7" })
 hl.window_rule({ name = "opacity-steam",         match = { class = "steam" },              opacity = "0.8 0.7" })
 hl.window_rule({ name = "opacity-codium",        match = { class = "codium" },             opacity = "0.8 0.6" })
-hl.window_rule({ name = "opacity-dolphin",       match = { class = "org.kde.dolphin" },    opacity = "0.8 0.7" })
+hl.window_rule({ name = "dolphin-floating",      match = { class = "org.kde.dolphin" },    opacity = "0.8 0.7", float = true, center = true, size = "1100 700" })
 hl.window_rule({ name = "opacity-ts3",           match = { class = "TeamSpeak 3" },        opacity = "0.8 0.5" })
 hl.window_rule({ name = "opacity-element",       match = { class = "Element" },            opacity = "0.8 0.6" })
 hl.window_rule({ name = "opacity-firefox",       match = { class = "firefox" },            opacity = "0.92 0.9" })
 hl.window_rule({ name = "opacity-antigravity",   match = { class = "antigravity" },        opacity = "0.92 0.9" })
+hl.window_rule({ name = "dystopia-glass",        match = { class = "dystopia" },           opacity = "0.94 0.88" })
 
 hl.window_rule({ name = "suppress-maximize",     match = { class = ".*" }, suppress_event = "maximize" })
 hl.window_rule({ name = "idle-inhibit-fs",       match = { class = ".*" }, idle_inhibit = "fullscreen" })
